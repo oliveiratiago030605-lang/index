@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Sólidos | Tiago Félix</title>
+    <style>
+        :root {
+            --bg-color: #f1f5f9;
+            --container-bg: #ffffff;
+            --primary: #0f172a;
+            --accent: #2563eb;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        * { box-sizing: border-box; transition: all 0.15s ease; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .app-card {
+            background: var(--container-bg);
+            width: 100%;
+            max-width: 420px;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .app-header {
+            background: var(--primary);
+            padding: 35px 20px;
+            text-align: center;
+            color: white;
+        }
+
+        .app-header h1 { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -1px; }
+        .app-header p { margin: 10px 0 0; font-size: 0.8rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 1.5px; }
+
+        .content-padding { padding: 30px 25px; }
+
+        .tabs { display: flex; background: #f8fafc; padding: 5px; border-radius: 12px; margin-bottom: 25px; border: 1px solid var(--border); }
+        .tab-btn { flex: 1; border: none; background: transparent; padding: 12px; font-weight: 700; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; border-radius: 8px; }
+        .tab-btn.active { background: white; color: var(--accent); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+
+        .input-group { margin-bottom: 22px; }
+        .input-group label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 8px; color: var(--primary); }
+        .input-group input { 
+            width: 100%; padding: 15px; border: 2px solid var(--border); border-radius: 12px; 
+            font-size: 1rem; background: #fcfdfe; color: var(--text-main);
+        }
+        .input-group input:focus { outline: none; border-color: var(--accent); background: white; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+
+        .display-panel { background: #f0f7ff; border: 1px solid #cfe5ff; border-radius: 16px; padding: 20px; margin-top: 10px; }
+        .display-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+        .display-label { font-size: 0.95rem; color: #1e40af; font-weight: 600; }
+        .display-value { font-size: 1.5rem; font-weight: 900; color: #1e3a8a; }
+
+        .action-btn { 
+            width: 100%; padding: 16px; border: none; border-radius: 12px; 
+            background: var(--primary); color: white; font-weight: 800; font-size: 1rem; 
+            cursor: pointer; margin-top: 10px;
+        }
+        .action-btn:active { transform: scale(0.98); }
+
+        #logArea { 
+            background: #0f172a; color: #38bdf8; font-family: 'Consolas', monospace; 
+            font-size: 0.75rem; padding: 15px; border-radius: 12px; 
+            max-height: 160px; overflow-y: auto; margin-top: 20px; border: 1px solid #1e293b;
+        }
+
+        .footer { padding: 20px; text-align: center; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--border); }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <div id="loginView">
+        <div class="app-header">
+            <h1>SISTEMA DE CÁLCULO</h1>
+            <p>Controle de Acesso</p>
+        </div>
+        <div class="content-padding">
+            <div class="input-group">
+                <label>Identificação</label>
+                <input type="text" id="user" placeholder="Usuário" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>Chave de Segurança</label>
+                <input type="password" id="pass" placeholder="••••••••">
+            </div>
+            <button class="action-btn" onclick="auth()">Entrar no Sistema</button>
+        </div>
+    </div>
+
+    <div id="mainView" class="hidden">
+        <div class="app-header">
+            <h1 id="headerTitle">CALCULADORA</h1>
+            <p>Análise de Composições</p>
+        </div>
+
+        <div class="content-padding">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="setTab('tabela', this)">Via Tabela</button>
+                <button class="tab-btn" onclick="setTab('direto', this)">Via ESD</button>
+                <button id="masterTab" class="tab-btn hidden" onclick="setTab('admin', this)">Logs</button>
+            </div>
+
+            <div id="panel-tabela">
+                <div class="input-group">
+                    <label>Gordura (%)</label>
+                    <input type="text" id="g1" class="calc-trigger" placeholder="Ex: 3,6" inputmode="decimal">
+                </div>
+                <div class="input-group">
+                    <label>Densidade (15°C)</label>
+                    <input type="text" id="d1" class="calc-trigger" placeholder="Ex: 31,5" inputmode="decimal">
+                </div>
+                <div class="display-panel">
+                    <div class="display-row"><span class="display-label">E.S.T.</span><span id="resEST1" class="display-value">0,00</span></div>
+                    <div class="display-row"><span class="display-label">E.S.D.</span><span id="resESD1" class="display-value">0,00</span></div>
+                </div>
+            </div>
+
+            <div id="panel-direto" class="hidden">
+                <div class="input-group">
+                    <label>Gordura (%)</label>
+                    <input type="text" id="g2" class="calc-trigger" placeholder="Ex: 3,5" inputmode="decimal">
+                </div>
+                <div class="input-group">
+                    <label>E.S.D. Encontrado</label>
+                    <input type="text" id="esd2" class="calc-trigger" placeholder="Ex: 8,45" inputmode="decimal">
+                </div>
+                <div class="display-panel">
+                    <div class="display-row"><span class="display-label">E.S.T. Final</span><span id="resEST2" class="display-value">0,00</span></div>
+                </div>
+            </div>
+
+            <div id="panel-admin" class="hidden">
+                <label style="font-size: 0.8rem; font-weight: bold;">Rastreabilidade de Operação:</label>
+                <div id="logArea">Aguardando registros...</div>
+                <button class="action-btn" style="background: #ef4444; font-size: 0.8rem; padding: 10px;" onclick="clearLogs()">Limpar Histórico</button>
+            </div>
+
+            <button class="action-btn" style="background: #94a3b8; margin-top: 25px;" onclick="location.reload()">Sair do Sistema</button>
+        </div>
+    </div>
+
+    <div class="footer">Desenvolvido por <strong>Tiago Félix</strong></div>
+</div>
+
+<script>
+    let activeUser = "";
+    const DATA_MATRIX = {
+        "3.4": {"30.0": 11.7, "30.2": 11.8, "30.4": 11.9, "30.6": 11.9, "30.8": 12.0, "31.0": 12.0, "31.2": 12.1, "31.4": 12.1, "31.6": 12.2, "31.8": 12.2, "32.0": 12.3},
+        "3.5": {"30.0": 11.9, "30.2": 11.9, "30.4": 12.0, "30.6": 12.0, "30.8": 12.1, "31.0": 12.2, "31.2": 12.2, "31.4": 12.3, "31.6": 12.3, "31.8": 12.4, "32.0": 12.4},
+        "3.6": {"30.0": 12.0, "30.2": 12.1, "30.4": 12.1, "30.6": 12.2, "30.8": 12.2, "31.0": 12.3, "31.2": 12.3, "31.4": 12.4, "31.6": 12.4, "31.8": 12.5, "32.0": 12.5},
+        "3.7": {"30.0": 12.1, "30.2": 12.2, "30.4": 12.2, "30.6": 12.3, "30.8": 12.3, "31.0": 12.4, "31.2": 12.4, "31.4": 12.5, "31.6": 12.5, "31.8": 12.6, "32.0": 12.6},
+        "3.8": {"30.0": 12.3, "30.2": 12.3, "30.4": 12.4, "30.6": 12.4, "30.8": 12.5, "31.0": 12.5, "31.2": 12.6, "31.4": 12.6, "31.6": 12.7, "31.8": 12.7, "32.0": 12.8},
+        "3.9": {"30.0": 12.4, "30.2": 12.4, "30.4": 12.5, "30.6": 12.5, "30.8": 12.6, "31.0": 12.6, "31.2": 12.7, "31.4": 12.7, "31.6": 12.8, "31.8": 12.8, "32.0": 12.9},
+        "4.0": {"30.0": 12.5, "30.2": 12.6, "30.4": 12.6, "30.6": 12.7, "30.8": 12.7, "31.0": 12.8, "31.2": 12.8, "31.4": 12.9, "31.6": 12.9, "31.8": 13.0, "32.0": 13.0}
+    };
+
+    // NAVEGAÇÃO GLOBAL COM ENTER
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const inputs = Array.from(document.querySelectorAll('input:not(.hidden)'));
+            const index = inputs.indexOf(document.activeElement);
+            
+            if (index > -1 && index < inputs.length - 1) {
+                e.preventDefault();
+                inputs[index + 1].focus();
+            } else if (index === inputs.length - 1) {
+                // Se for o último campo do Login, tenta logar
+                if(document.getElementById('mainView').classList.contains('hidden')) {
+                    auth();
+                } else {
+                    // Se for o último campo de cálculo, apenas remove o foco
+                    document.activeElement.blur();
+                }
+            }
+        }
+    });
+
+    function normalize(t) { 
+        return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); 
+    }
+
+    function auth() {
+        const u = normalize(document.getElementById('user').value);
+        const p = document.getElementById('pass').value;
+        const now = new Date();
+
+        // Verificação de Renovação Mensal
+        if (now.getDate() === 1) {
+            const renewKey = `ren_${now.getMonth()}_${now.getFullYear()}`;
+            if (!localStorage.getItem(renewKey) && p !== "010553") {
+                alert("Renovação de ciclo necessária. Use a Chave Master."); return;
+            }
+            localStorage.setItem(renewKey, "true");
+        }
+
+        if (u === "tiago felix" && p === "010553") activeUser = "Master";
+        else if (u === "qualidade" && p === "2026") activeUser = "Qualidade";
+        else if (u === "laboratorio" && p === "5228") activeUser = "Laboratório";
+        else { alert("Acesso negado."); return; }
+
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('mainView').classList.remove('hidden');
+        document.getElementById('headerTitle').innerText = activeUser;
+        
+        if (activeUser === "Master") {
+            document.getElementById('masterTab').classList.remove('hidden');
+            renderLogs();
+        }
+        writeLog("Sessão Iniciada");
+    }
+
+    function setTab(name, btn) {
+        ['tabela', 'direto', 'admin'].forEach(id => {
+            const el = document.getElementById(`panel-${id}`);
+            if(el) el.classList.add('hidden');
+        });
+        document.getElementById(`panel-${name}`).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function runCalc() {
+        const g1 = parseFloat(document.getElementById('g1').value.replace(',', '.')) || 0;
+        let d1 = parseFloat(document.getElementById('d1').value.replace(',', '.')) || 0;
+
+        if (g1 > 0 && d1 > 0) {
+            if (d1 >= 1000) d1 -= 1000;
+            else if (d1 > 1 && d1 < 2) d1 = (d1 - 1) * 1000;
+
+            const gKeys = Object.keys(DATA_MATRIX).map(Number);
+            const tG = gKeys.reduce((a, b) => Math.abs(b - g1) < Math.abs(a - g1) ? b : a).toFixed(1);
+            const dKeys = Object.keys(DATA_MATRIX[tG]).map(Number);
+            const tD = dKeys.reduce((a, b) => Math.abs(b - d1) < Math.abs(a - d1) ? b : a).toFixed(1);
+
+            const est = DATA_MATRIX[tG][tD];
+            document.getElementById('resEST1').innerText = est.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+            document.getElementById('resESD1').innerText = (est - g1).toLocaleString('pt-BR', {minimumFractionDigits: 2});
+        }
+
+        const g2 = parseFloat(document.getElementById('g2').value.replace(',', '.')) || 0;
+        const esd2 = parseFloat(document.getElementById('esd2').value.replace(',', '.')) || 0;
+        if(g2 > 0 && esd2 > 0) {
+            document.getElementById('resEST2').innerText = (g2 + esd2).toLocaleString('pt-BR', {minimumFractionDigits: 2});
+        }
+    }
+
+    document.querySelectorAll('.calc-trigger').forEach(input => input.addEventListener('input', runCalc));
+
+    function writeLog(msg) {
+        const logs = JSON.parse(localStorage.getItem('sys_logs') || '[]');
+        const entry = `${new Date().toLocaleTimeString()} | ${activeUser} | ${msg}`;
+        logs.unshift(entry);
+        localStorage.setItem('sys_logs', JSON.stringify(logs.slice(0, 50)));
+        if(activeUser === "Master") renderLogs();
+    }
+
+    function renderLogs() {
+        const logs = JSON.parse(localStorage.getItem('sys_logs') || '[]');
+        document.getElementById('logArea').innerHTML = logs.length ? logs.join('<br>') : "Sem registros.";
+    }
+
+    function clearLogs() {
+        localStorage.removeItem('sys_logs');
+        renderLogs();
+    }
+</script>
+</body>
+</html>
